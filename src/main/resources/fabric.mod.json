@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "heaven_hell",
+  "version": "${version}",
+  "name": "Heaven & Hell",
+  "description": "A Fabric mod project for the Heaven & Hell SMP.",
+  "authors": [
+    "Azoolotl"
+  ],
+  "contact": {
+    "sources": "https://github.com/Azoolotl/Heave-n-hell"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.azoolotl.heavenhell.HeavenHellMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
