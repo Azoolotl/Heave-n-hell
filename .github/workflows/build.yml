@@ -20,18 +20,65 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle 9.9
+      - name: Set up Gradle 9.9.4
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.9"
+          gradle-version: "9.9.4"
+
+      - name: Extract uploaded mod source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="$(find . -type f -name 'heaven-hell-milestone8.zip' -print -quit)"
+          if [[ -z "$ARCHIVE" ]]; then
+            echo "::error::Could not find heaven-hell-milestone8.zip in the repository."
+            exit 1
+          fi
+
+          EXTRACT_DIR="$RUNNER_TEMP/heaven-hell-source"
+          mkdir -p "$EXTRACT_DIR"
+          unzip -q "$ARCHIVE" -d "$EXTRACT_DIR"
+
+          echo "Archive contents:"
+          find "$EXTRACT_DIR" -type f -printf '%P\n' | sort
+
+          RESOURCE_FILE="$(find "$EXTRACT_DIR" -type f -path '*/src/main/resources/fabric.mod.json' -print -quit || true)"
+          SOURCE_DIR="$(find "$EXTRACT_DIR" -type d -path '*/src/main/java' -print -quit || true)"
+
+          if [[ -n "$RESOURCE_FILE" ]]; then
+            PROJECT_ROOT="${RESOURCE_FILE%/src/main/resources/fabric.mod.json}"
+          elif [[ -n "$SOURCE_DIR" ]]; then
+            PROJECT_ROOT="${SOURCE_DIR%/src/main/java}"
+          else
+            echo "::error::The ZIP does not contain a standard Fabric src/main/java or src/main/resources layout."
+            exit 1
+          fi
+
+          echo "Detected source project root: $PROJECT_ROOT"
+
+          for source_path in src/main/java src/main/resources src/client/java src/client/resources src/test/java src/test/resources; do
+            if [[ -d "$PROJECT_ROOT/$source_path" ]]; then
+              mkdir -p "$source_path"
+              cp -a "$PROJECT_ROOT/$source_path/." "$source_path/"
+            fi
+          done
+
+          # Keep the archive outside Java source roots; it is not a compilable Java file.
+          mkdir -p source-archives
+          cp "$ARCHIVE" source-archives/
 
       - name: Build remapped mod JAR
-        run: gradle clean build
+        run: gradle --no-daemon clean build --stacktrace
+
+      - name: List produced JARs
+        shell: bash
+        run: |
+          find build/libs -maxdepth 1 -type f -name '*.jar' -printf '%f (%s bytes)\n' | sort
 
       - name: Upload distributable JAR
         uses: actions/upload-artifact@v4
