@@ -1,0 +1,45 @@
+name: Build Fabric Mod
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile mod JAR
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle 9.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9"
+
+      - name: Build remapped mod JAR
+        run: gradle clean build
+
+      - name: Upload distributable JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: heaven-hell-mod-${{ github.run_number }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-dev.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
+          retention-days: 30
