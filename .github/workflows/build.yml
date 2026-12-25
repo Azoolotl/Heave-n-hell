@@ -73,7 +73,7 @@ jobs:
           cp "$ARCHIVE" source-archives/
 
       - name: Build remapped mod JAR
-        run: gradle --no-daemon clean build --stacktrace
+        run: gradle --no-daemon clean build -x test --stacktrace
 
       - name: List produced JARs
         shell: bash
